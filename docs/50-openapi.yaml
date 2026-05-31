@@ -1,0 +1,420 @@
+openapi: 3.1.0
+info:
+  title: go-jira-rs internal API
+  version: 0.1.0
+  description: >
+    Internal HTTP API between the React-TS frontend and the Rust backend
+    (web-server and Tauri). RPC-style POST endpoints. See docs/50-http-api-spec.md.
+    The TS API client is generated from this file.
+servers:
+  - url: /
+paths:
+  /api/config.get:
+    post:
+      operationId: configGet
+      summary: Get current config (token redacted)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConfigResponse" }
+  /api/config.update:
+    post:
+      operationId: configUpdate
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ConfigSettings" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConfigResponse" }
+  /api/config.initialize:
+    post:
+      operationId: configInitialize
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [endpoint, email, apiToken]
+              properties:
+                endpoint: { type: string }
+                email: { type: string }
+                apiToken: { type: string }
+                dataDir: { type: string, nullable: true }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConfigResponse" }
+  /api/projects.list:
+    post:
+      operationId: projectsList
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  projects:
+                    type: array
+                    items: { $ref: "#/components/schemas/Project" }
+  /api/projects.fetch:
+    post:
+      operationId: projectsFetch
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  projects:
+                    type: array
+                    items: { $ref: "#/components/schemas/Project" }
+  /api/projects.enable:
+    post:
+      operationId: projectsEnable
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [key], properties: { key: { type: string } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties: { project: { $ref: "#/components/schemas/Project" } }
+  /api/projects.disable:
+    post:
+      operationId: projectsDisable
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [key], properties: { key: { type: string } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties: { project: { $ref: "#/components/schemas/Project" } }
+  /api/sync.run:
+    post:
+      operationId: syncRun
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                project: { type: string, nullable: true }
+                force: { type: boolean, default: false }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  outcome:
+                    type: array
+                    items: { $ref: "#/components/schemas/SyncOutcome" }
+  /api/sync.status:
+    post:
+      operationId: syncStatus
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties: { project: { type: string, nullable: true } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: array
+                    items: { $ref: "#/components/schemas/SyncStatus" }
+  /api/sync.progress:
+    get:
+      operationId: syncProgress
+      summary: SSE stream of SyncProgress events
+      responses:
+        "200":
+          description: text/event-stream of SyncProgress
+          content:
+            text/event-stream:
+              schema: { type: string }
+  /api/issues.search:
+    post:
+      operationId: issuesSearch
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [project]
+              properties:
+                project: { type: string }
+                filters: { $ref: "#/components/schemas/IssueFilters" }
+                limit: { type: integer, default: 50 }
+                offset: { type: integer, default: 0 }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  issues:
+                    type: array
+                    items: { $ref: "#/components/schemas/Issue" }
+                  total: { type: integer }
+  /api/issues.get:
+    post:
+      operationId: issuesGet
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [key], properties: { key: { type: string } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties: { issue: { $ref: "#/components/schemas/Issue" } }
+  /api/issues.history:
+    post:
+      operationId: issuesHistory
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [key], properties: { key: { type: string } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  history:
+                    type: array
+                    items: { $ref: "#/components/schemas/ChangeHistoryEntry" }
+  /api/metadata.get:
+    post:
+      operationId: metadataGet
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [project], properties: { project: { type: string } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Metadata" }
+  /api/sql.execute:
+    post:
+      operationId: sqlExecute
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [project, sql]
+              properties:
+                project: { type: string }
+                sql: { type: string }
+                limit: { type: integer, nullable: true }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties: { result: { $ref: "#/components/schemas/ResultSet" } }
+  /api/sql.get-schema:
+    post:
+      operationId: sqlGetSchema
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [project], properties: { project: { type: string } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tables:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        name: { type: string }
+                        columns:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              name: { type: string }
+                              type: { type: string }
+components:
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code: { type: string }
+            message: { type: string }
+    ConfigResponse:
+      type: object
+      properties:
+        config: { $ref: "#/components/schemas/ConfigSettings" }
+    ConfigSettings:
+      type: object
+      properties:
+        jira:
+          type: object
+          properties:
+            endpoint: { type: string }
+            email: { type: string }
+            apiToken: { type: string, description: "redacted in responses" }
+        dataDir: { type: string, nullable: true }
+        sync:
+          type: object
+          properties:
+            incrementalEnabled: { type: boolean }
+            marginMinutes: { type: integer }
+        projects:
+          type: array
+          items: { $ref: "#/components/schemas/Project" }
+    Project:
+      type: object
+      properties:
+        key: { type: string }
+        id: { type: string }
+        name: { type: string }
+        enabled: { type: boolean }
+        lastSynced: { type: string, format: date-time, nullable: true }
+    IssueFilters:
+      type: object
+      properties:
+        status: { type: string, nullable: true }
+        assignee: { type: string, nullable: true }
+        priority: { type: string, nullable: true }
+        type: { type: string, nullable: true }
+        labels:
+          type: array
+          items: { type: string }
+    Issue:
+      type: object
+      properties:
+        id: { type: string }
+        key: { type: string }
+        projectId: { type: string }
+        summary: { type: string }
+        description: { type: string, nullable: true }
+        status: { type: string }
+        statusCategory: { type: string, nullable: true }
+        priority: { type: string, nullable: true }
+        issueType: { type: string }
+        resolution: { type: string, nullable: true }
+        assignee: { type: string, nullable: true }
+        reporter: { type: string, nullable: true }
+        labels: { type: array, items: { type: string } }
+        components: { type: array, items: { type: string } }
+        fixVersions: { type: array, items: { type: string } }
+        parentKey: { type: string, nullable: true }
+        storyPoints: { type: number, nullable: true }
+        sprint: { type: string, nullable: true }
+        dueDate: { type: string, format: date-time, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        resolvedAt: { type: string, format: date-time, nullable: true }
+    ChangeHistoryEntry:
+      type: object
+      properties:
+        issueId: { type: string }
+        field: { type: string }
+        fromValue: { type: string, nullable: true }
+        toValue: { type: string, nullable: true }
+        author: { type: string, nullable: true }
+        changedAt: { type: string, format: date-time }
+    Metadata:
+      type: object
+      properties:
+        statuses: { type: array, items: { type: object } }
+        priorities: { type: array, items: { type: string } }
+        issueTypes: { type: array, items: { type: object } }
+        components: { type: array, items: { type: object } }
+        fixVersions: { type: array, items: { type: object } }
+        labels: { type: array, items: { type: string } }
+    SyncOutcome:
+      type: object
+      properties:
+        project: { type: string }
+        success: { type: boolean }
+        itemsProcessed: { type: integer }
+        error: { type: string, nullable: true }
+        startedAt: { type: string, format: date-time }
+        finishedAt: { type: string, format: date-time }
+    SyncStatus:
+      type: object
+      properties:
+        project: { type: string }
+        lastSynced: { type: string, format: date-time, nullable: true }
+        running: { type: boolean }
+    ResultSet:
+      type: object
+      properties:
+        columns:
+          type: array
+          items:
+            type: object
+            properties:
+              name: { type: string }
+              type: { type: string }
+        rows:
+          type: array
+          items:
+            type: array
+            items: {}
