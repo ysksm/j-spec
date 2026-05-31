@@ -1,0 +1,12 @@
+# Rust
+/target
+**/*.rs.bk
+
+# Node / frontend
+node_modules/
+frontend/dist/
+
+# Local data root / DuckDB artifacts
+*.duckdb
+*.duckdb.wal
+duckdb-server.json
